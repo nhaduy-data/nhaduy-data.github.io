@@ -45,3 +45,58 @@
         });
     });
 })();
+
+// Click an image to enlarge it in place (Esc or a click closes it)
+(function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('a[href$=".jpg"], a[href$=".png"], a[href$=".webp"]')).filter(function (a) { return a.querySelector('img'); });
+    if (!links.length) return;
+    var box = document.createElement('div');
+    box.className = 'lightbox';
+    box.hidden = true;
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close');
+    close.innerHTML = '&times;';
+    var big = document.createElement('img');
+    box.appendChild(close);
+    box.appendChild(big);
+    document.body.appendChild(box);
+    var last = null;
+    function hide() {
+        box.hidden = true;
+        big.removeAttribute('src');
+        document.body.style.overflow = '';
+        if (last) last.focus();
+    }
+    links.forEach(function (a) {
+        a.classList.add('zoomable');
+        a.addEventListener('click', function (e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+            e.preventDefault();
+            last = a;
+            big.src = a.getAttribute('href');
+            big.alt = a.querySelector('img').alt || '';
+            box.hidden = false;
+            document.body.style.overflow = 'hidden';
+            close.focus();
+        });
+    });
+    box.addEventListener('click', hide);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) hide(); });
+})();
+
+// Dashboard recordings: play while on screen, pause otherwise
+(function () {
+    var vids = document.querySelectorAll('video.demo');
+    if (!vids.length || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+            if (en.isIntersecting) { var p = en.target.play(); if (p && p.catch) p.catch(function () {}); }
+            else en.target.pause();
+        });
+    }, { threshold: 0.5 });
+    Array.prototype.forEach.call(vids, function (v) { io.observe(v); });
+})();
